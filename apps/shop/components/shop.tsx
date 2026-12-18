@@ -23,6 +23,7 @@ import { CATEGORIES, type PickupPoint } from "@/lib/domain/types"
 import { useCart } from "@/lib/client/local-store"
 import { cartSummary } from "@/lib/client/cart-summary"
 import { BundlePicks, defaultPicks } from "./bundle-picks"
+import { Photo } from "./photo"
 import { Allergens, ProductTags } from "./product-labels"
 import { SizeChartButton } from "./size-chart"
 
@@ -223,6 +224,7 @@ function ProductRow({
   return (
     <Row
       anchor={`product-${product.id}`}
+      name={product.name}
       imageUrl={product.imageUrl}
       info={
         <>
@@ -321,6 +323,7 @@ function BundleRow({
   return (
     <Row
       anchor={`bundle-${bundle.id}`}
+      name={bundle.name}
       imageUrl={bundle.imageUrl}
       info={
         <>
@@ -375,11 +378,14 @@ function BundleRow({
 /** `anchor` is the row's id, so the homepage can link straight to a product or bundle. */
 function Row({
   anchor,
+  name,
   imageUrl,
   info,
   controls,
 }: {
   anchor: string
+  /** The product or bundle name, for the large photo's title. */
+  name: string
   imageUrl?: string
   info: React.ReactNode
   controls: React.ReactNode
@@ -390,8 +396,7 @@ function Row({
       className="grid scroll-mt-24 gap-4 border-t py-6 @xl:grid-cols-[7rem_1fr_auto] @xl:items-start @xl:gap-6"
     >
       {imageUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- served by /media, already sized
-        <img src={imageUrl} alt="" className="aspect-square w-28 rounded-xl bg-surface object-cover" />
+        <Photo url={imageUrl} name={name} className="w-28" />
       ) : (
         <span aria-hidden className="hidden aspect-square w-28 rounded-xl bg-surface @xl:block" />
       )}
