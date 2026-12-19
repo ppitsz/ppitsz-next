@@ -13,7 +13,7 @@
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "bun test lib/domain lib/client lib/buyer-message lib/home lib/server/alerts",
+    "test": "bun test lib/domain lib/client lib/buyer-message lib/home lib/catalog lib/server/alerts",
     "test:emulator": "firebase emulators:exec --config firebase.test.json --project demo-ppitsz --only firestore,storage,auth \"bun test lib/store lib/server --timeout 30000\""
   },
   "dependencies": {

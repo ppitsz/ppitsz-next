@@ -3,7 +3,7 @@ import { onlineWindowState } from "./domain/order"
 import { pickupPointState, type PickupPointState } from "./domain/pickup"
 import { saleWindow } from "./domain/product"
 import { availability } from "./domain/stock"
-import type { Bundle, Campaign, CampaignOffers, Category, PaymentMethod, Product, Variant } from "./domain/types"
+import { CATEGORIES, type Bundle, type Campaign, type CampaignOffers, type Category, type PaymentMethod, type Product, type Variant } from "./domain/types"
 
 /*
  * What the buyer's pages send to the browser: no stock counters or caps,
@@ -114,6 +114,26 @@ export interface Catalog {
   /** Products sold on their own. */
   products: CatalogProduct[]
   bundles: CatalogBundle[]
+  /** The catalog's sections, top to bottom; only those with something in them. */
+  sections: CatalogSection[]
+}
+
+export type CatalogSection = "bundles" | Category
+
+/**
+ * Each section sits where its lowest Order puts it, so shop admins can move
+ * a whole section from the product and bundle forms. On a tie, bundles come
+ * first, then the categories in CATEGORIES order.
+ */
+export function sectionOrder(products: Pick<Product, "category" | "sortOrder">[], bundles: Pick<Bundle, "sortOrder">[]) {
+  const lowest = new Map<CatalogSection, number>()
+  const add = (section: CatalogSection, sortOrder: number) =>
+    lowest.set(section, Math.min(lowest.get(section) ?? Infinity, sortOrder))
+  for (const b of bundles) add("bundles", b.sortOrder)
+  for (const p of products) add(p.category, p.sortOrder)
+  return (["bundles", ...CATEGORIES] as CatalogSection[])
+    .filter((s) => lowest.has(s))
+    .sort((a, b) => lowest.get(a)! - lowest.get(b)!)
 }
 
 export function mediaUrl(path: string) {
@@ -140,6 +160,8 @@ export function toCatalog(
     const a = availability(v, campaign.offers.booth)
     return { id: v.id, label: v.label, priceFen: v.priceFen, available: a.onlineRemaining, remaining: a.remaining }
   }
+  const listedProducts = products.filter((p) => p.active && saleWindow(p, now) !== "ended")
+  const listedBundles = bundles.filter((b) => b.active && b.components.every((c) => byId.has(c.productId)))
   return {
     campaignId: campaign.id,
     campaignName: campaign.name,
@@ -171,44 +193,40 @@ export function toCatalog(
         }))
       : [],
     paymentWindowMinutes: campaign.paymentWindowMinutes,
-    products: products
-      .filter((p) => p.active && saleWindow(p, now) !== "ended")
-      .map((p) => ({
-        id: p.id,
-        name: p.name,
-        description: p.description,
-        category: p.category,
-        imageUrl: p.imagePath ? mediaUrl(p.imagePath) : undefined,
-        sizeChart: sizeChartOf(p),
-        allowNickname: p.allowNickname || undefined,
-        tags: p.tags,
-        allergens: p.allergens,
-        onSaleFrom: saleWindow(p, now) === "upcoming" ? p.onSaleFrom!.toISOString() : undefined,
-        onSaleUntil: p.onSaleUntil?.toISOString(),
-        pickupPointIds: campaign.offers.pickup ? p.pickupPointIds : undefined,
-        variants: p.variants.map(toCatalogVariant),
-      })),
-    bundles: bundles.flatMap((b) => {
-      const components = b.components.map((c) => ({ component: c, product: byId.get(c.productId) }))
-      if (!b.active || components.some(({ product }) => !product)) return []
-      return [
-        {
-          id: b.id,
-          name: b.name,
-          description: b.description,
-          imageUrl: b.imagePath ? mediaUrl(b.imagePath) : undefined,
-          priceFen: b.priceFen,
-          components: components.map(({ component, product }) => ({
-            productId: product!.id,
-            name: product!.name,
-            qty: component.qty,
-            sizeChart: sizeChartOf(product!),
-            pickupPointIds: campaign.offers.pickup ? product!.pickupPointIds : undefined,
-            variants: product!.variants.map(toCatalogVariant),
-          })),
-        },
-      ]
-    }),
+    products: listedProducts.map((p) => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      category: p.category,
+      imageUrl: p.imagePath ? mediaUrl(p.imagePath) : undefined,
+      sizeChart: sizeChartOf(p),
+      allowNickname: p.allowNickname || undefined,
+      tags: p.tags,
+      allergens: p.allergens,
+      onSaleFrom: saleWindow(p, now) === "upcoming" ? p.onSaleFrom!.toISOString() : undefined,
+      onSaleUntil: p.onSaleUntil?.toISOString(),
+      pickupPointIds: campaign.offers.pickup ? p.pickupPointIds : undefined,
+      variants: p.variants.map(toCatalogVariant),
+    })),
+    bundles: listedBundles.map((b) => ({
+      id: b.id,
+      name: b.name,
+      description: b.description,
+      imageUrl: b.imagePath ? mediaUrl(b.imagePath) : undefined,
+      priceFen: b.priceFen,
+      components: b.components.map((component) => {
+        const product = byId.get(component.productId)!
+        return {
+          productId: product.id,
+          name: product.name,
+          qty: component.qty,
+          sizeChart: sizeChartOf(product),
+          pickupPointIds: campaign.offers.pickup ? product.pickupPointIds : undefined,
+          variants: product.variants.map(toCatalogVariant),
+        }
+      }),
+    })),
+    sections: sectionOrder(listedProducts, listedBundles),
   }
 }
 

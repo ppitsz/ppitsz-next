@@ -494,7 +494,7 @@ export function ProductForm({
             className="max-w-28"
             aria-describedby="order-helper"
           />
-          <FieldDescription id="order-helper">Lower numbers show first in their category.</FieldDescription>
+          <FieldDescription id="order-helper">Lower numbers show first in their category. The category with the lowest number comes first in the shop.</FieldDescription>
         </Field>
       </FieldGroup>
 
