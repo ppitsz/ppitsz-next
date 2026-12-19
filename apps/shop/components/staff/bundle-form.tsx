@@ -313,7 +313,7 @@ export function BundleForm({
             className="max-w-28"
             aria-describedby="bundle-order-helper"
           />
-          <FieldDescription id="bundle-order-helper">Lower numbers show first under Bundles.</FieldDescription>
+          <FieldDescription id="bundle-order-helper">Lower numbers show first under Bundles. Bundles come first in the shop unless a product has a lower number.</FieldDescription>
         </Field>
       </FieldGroup>
 

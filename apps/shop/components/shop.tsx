@@ -19,7 +19,7 @@ import { bundlesLeft, contentsLabel } from "@/lib/domain/bundle"
 import { MAX_QTY_PER_LINE, type CartChoice } from "@/lib/domain/cart"
 import { campaignRoute } from "@/lib/domain/order"
 import { sharedPickupPoints } from "@/lib/domain/pickup"
-import { CATEGORIES, type PickupPoint } from "@/lib/domain/types"
+import type { PickupPoint } from "@/lib/domain/types"
 import { useCart } from "@/lib/client/local-store"
 import { cartSummary } from "@/lib/client/cart-summary"
 import { BundlePicks, defaultPicks } from "./bundle-picks"
@@ -37,12 +37,11 @@ export function Shop({ catalog, signedIn }: { catalog: Catalog; signedIn: boolea
   const cart = useCart(catalog.campaignId)
   const summary = cartSummary(cart.lines, catalog)
   const canOrder = catalog.window === "open"
-  const categories = CATEGORIES.filter((category) => catalog.products.some((p) => p.category === category))
   // The catalog's stations: its sections, for the rail beside it.
-  const sections = [
-    ...(catalog.bundles.length > 0 ? [{ id: "category-bundles", label: "Bundles" }] : []),
-    ...categories.map((category) => ({ id: `category-${category}`, label: CATEGORY_LABELS[category] })),
-  ]
+  const sections = catalog.sections.map((section) => ({
+    id: `category-${section}`,
+    label: section === "bundles" ? "Bundles" : CATEGORY_LABELS[section],
+  }))
   const withRail = sections.length >= 2
   const lastStop = campaignRoute(catalog.offers).at(-1)
   // For the note on products only picked up at some points.
@@ -69,21 +68,22 @@ export function Shop({ catalog, signedIn }: { catalog: Catalog; signedIn: boolea
           <div className="flex min-w-0 flex-col gap-12">
             <WindowNotice catalog={catalog} />
 
-            {catalog.bundles.length > 0 && (
-              <section aria-labelledby="category-bundles" className="flex flex-col gap-2">
-                <Route className="mb-2 w-10" />
-                <h2 id="category-bundles" className="scroll-mt-32 type-display-lg text-text">
-                  Bundles
-                </h2>
-                <ul className="@container flex flex-col">
-                  {catalog.bundles.map((bundle) => (
-                    <BundleRow key={bundle.id} bundle={bundle} cart={cart} canOrder={canOrder} pickupPoints={pickupPoints} />
-                  ))}
-                </ul>
-              </section>
-            )}
-
-            {categories.map((category) => {
+            {catalog.sections.map((category) => {
+              if (category === "bundles") {
+                return (
+                  <section key={category} aria-labelledby="category-bundles" className="flex flex-col gap-2">
+                    <Route className="mb-2 w-10" />
+                    <h2 id="category-bundles" className="scroll-mt-32 type-display-lg text-text">
+                      Bundles
+                    </h2>
+                    <ul className="@container flex flex-col">
+                      {catalog.bundles.map((bundle) => (
+                        <BundleRow key={bundle.id} bundle={bundle} cart={cart} canOrder={canOrder} pickupPoints={pickupPoints} />
+                      ))}
+                    </ul>
+                  </section>
+                )
+              }
               const products = catalog.products.filter((p) => p.category === category)
               return (
                 <section key={category} aria-labelledby={`category-${category}`} className="flex flex-col gap-2">
